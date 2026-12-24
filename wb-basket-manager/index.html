@@ -2,6 +2,15 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1769d2"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WB Manager"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><title>WB Basket Manager</title></head>
 <body><header><div class="brand"><div class="logo">WB</div><div><b>Basket Manager</b><small>Твоя подборка под контролем</small></div></div><button id="addBtn" class="primary">＋ Добавить</button></header>
 <main><section class="intro"><span class="eyebrow">ЛИЧНЫЙ МЕНЕДЖЕР ПОКУПОК</span><h1>Собери свою<br><em>корзину из корзины.</em></h1><p>Добавляй товары, распределяй по категориям и считай итоговую сумму.</p><div class="share"><input id="shareUrl" placeholder="Ссылка на подборку Wildberries"><button id="saveUrl">Сохранить</button><button id="importBtn" class="import">Импортировать</button></div><small id="importStatus" class="muted">Вставь ссылку на общую подборку WB и нажми «Импортировать». Товары сначала появятся в приложении для проверки.</small></section>
+<section class="manual-import">
+ <button id="pasteImportBtn" class="secondary-import">Импортировать из Safari / скриншота</button>
+ <div id="manualImport" class="manual-panel hidden">
+  <p>Если Wildberries блокирует автоматический запрос, открой подборку в Safari и скопируй видимый список товаров с ценами. Вставь его сюда. Или загрузи скриншот.</p>
+  <div class="manual-actions"><button id="clipboardBtn" type="button">Вставить из буфера</button><label class="file-label">Выбрать скриншот<input id="screenshotFile" type="file" accept="image/*"></label></div>
+  <textarea id="manualText" rows="5" placeholder="Вставь сюда названия товаров и цены…"></textarea>
+  <div class="manual-actions"><button id="textImportBtn" type="button" class="primary">Добавить товары из текста</button><button id="imageImportBtn" type="button">Распознать скриншот</button></div>
+ </div>
+</section>
 <section class="summary"><div><small>ВЫБРАНО ТОВАРОВ</small><strong id="selectedCount">0</strong></div><div><small>СУММА ПОДБОРКИ</small><strong id="total">0 ₽</strong></div></section>
 <section class="tools"><input id="search" placeholder="Поиск по товарам…"><select id="category"><option value="">Все категории</option></select></section>
 <section id="items" class="items"></section><section id="empty" class="empty"><div>🛍️</div><h2>Пока здесь пусто</h2><p>Добавь первый товар вручную — он появится в твоей подборке.</p><button id="emptyAdd" class="primary">Добавить товар</button></section>
