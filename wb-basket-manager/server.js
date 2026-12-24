@@ -8,9 +8,9 @@ function send(res, status, body, type='application/json; charset=utf-8') { res.w
 function extractIds(html) {
   const found = new Set();
   const patterns = [
-    /(?:nmId|nmID|nm_id|nm-id|nm)\\s*[=:]\\s*["']?(\\d{6,12})/gi,
-    /catalog\\/(\\d{6,12})(?:\\/|\\?|["'\\s])/gi,
-    /"id"\\s*:\\s*(\\d{7,12})/gi
+    /(?:nmId|nmID|nm_id|nm-id|nm)\s*[=:]\s*["']?(\d{6,12})/gi,
+    /catalog\/(\d{6,12})(?:\/|\?|["'\s])/gi,
+    /"id"\s*:\s*(\d{7,12})/gi
   ];
   for (const re of patterns) { let m; while ((m=re.exec(html)) !== null) found.add(m[1]); }
   return [...found].slice(0,100);
@@ -23,15 +23,14 @@ async function importBasket(shareUrl) {
   if (!shareId || !/^[a-zA-Z0-9_-]{5,100}$/.test(shareId)) throw new Error('В ссылке не найден корректный shareId.');
   const url = 'https://www.wildberries.ru/basket?shareId=' + encodeURIComponent(shareId);
   let response;
-  try {
-    response = await fetch(url, {redirect:'follow',headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','accept-language':'ru-RU,ru;q=0.9,en;q=0.7'} ,signal:AbortSignal.timeout(18000)});
-  } catch (e) { throw new Error('Wildberries не ответил на запрос. Попробуй ещё раз позже.'); }
+  try { response = await fetch(url, {redirect:'follow',headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','accept-language':'ru-RU,ru;q=0.9,en;q=0.7'},signal:AbortSignal.timeout(18000)}); }
+  catch { throw new Error('Wildberries не ответил на запрос. Попробуй ещё раз позже.'); }
   const html = await response.text();
   if (!response.ok) throw new Error('Wildberries вернул ошибку HTTP ' + response.status + '. Возможно, запрос временно ограничен.');
   const ids = extractIds(html);
   if (!ids.length) {
     const blocked = /captcha|доступ ограничен|robot|cloudflare/i.test(html);
-    throw new Error(blocked ? 'Wildberries показал защитную проверку. Автоимпорт сейчас недоступен.' : 'Ссылка открылась, но Wildberries не передал список товаров в доступном HTML. Нужен другой способ получения данных.');
+    throw new Error(blocked ? 'Wildberries показал защитную проверку. Автоимпорт сейчас недоступен.' : 'Ссылка открылась, но список товаров не найден в HTML Wildberries. Сайт мог загрузить его динамически или скрыть от автоматического доступа.');
   }
   let cards = [];
   try {
@@ -42,7 +41,8 @@ async function importBasket(shareUrl) {
   const mapped = ids.map(id => {
     const c=cards.find(x=>String(x.id)===String(id));
     const price = c?.sizes?.[0]?.price?.product ?? c?.sizes?.[0]?.price?.basic ?? 0;
-    return {nmId:String(id),name:c?.name || c?.brand ? [c?.brand,c?.name].filter(Boolean).join(' ') : 'Товар WB №'+id,price:Math.round(Number(price||0)/100),qty:1,cat:'Другое',url:'https://www.wildberries.ru/catalog/'+id+'/detail.aspx',selected:true};
+    const name = c ? [c.brand,c.name].filter(Boolean).join(' ') : 'Товар WB №'+id;
+    return {nmId:String(id),name,price:Math.round(Number(price||0)/100),qty:1,cat:'Другое',url:'https://www.wildberries.ru/catalog/'+id+'/detail.aspx',selected:true};
   });
   return {products:mapped,shareId,sourceCount:ids.length,matchedCount:cards.length};
 }
