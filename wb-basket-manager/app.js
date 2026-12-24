@@ -35,4 +35,40 @@ $('importBtn').onclick=async()=>{
  }catch(e){$('importStatus').textContent='Не получилось импортировать: '+e.message+' Можно продолжить вручную.'}
  finally{$('importBtn').disabled=false;$('importBtn').textContent='Импортировать'}
 };
+
+function importFromText(raw,sourceLabel='текста'){
+ const lines=raw.split(/\\r?\\n/).map(x=>x.replace(/\\s+/g,' ').trim()).filter(Boolean);
+ const found=[]; let previous='';
+ const priceRe=/(?:₽|руб\\.?)[ \\u00a0]*([0-9][0-9 \\u00a0]*)|([0-9][0-9 \\u00a0]*)[ \\u00a0]*(?:₽|руб\\.?)/i;
+ for(const line of lines){
+  const m=line.match(priceRe);
+  if(!m){if(line.length>4&&!/^(итого|скидка|доставка|оформить|в корзину|похожие|вам предложили|wildberries)/i.test(line))previous=line;continue}
+  const amount=Number((m[1]||m[2]||'').replace(/\\D/g,''));
+  if(!amount||amount>10000000)continue;
+  let name=line.replace(priceRe,'').replace(/[|•·]/g,' ').trim();
+  if(name.length<4)name=previous;
+  name=name.replace(/^(товар|цена)\\s*:?\\s*/i,'').trim();
+  if(name.length>=4&&!/^(итого|скидка|доставка|оформить|в корзину)$/i.test(name))found.push({name,price:amount});
+  previous='';
+ }
+ const unique=[];const seen=new Set();
+ found.forEach(p=>{const key=p.name.toLowerCase()+'|'+p.price;if(!seen.has(key)){seen.add(key);unique.push(p)}});
+ if(!unique.length){$('importStatus').textContent='Не удалось распознать пары «название + цена». Попробуй скопировать текст вместе с ценами или загрузить скриншот.';return 0}
+ let added=0;
+ unique.forEach(p=>{const exists=products.some(x=>x.name.toLowerCase()===p.name.toLowerCase()&&Number(x.price)===p.price);if(!exists){products.push({name:p.name,price:p.price,qty:1,cat:suggest(p.name),url:'',selected:true});added++}});
+ save();$('importStatus').textContent='Добавлено из '+sourceLabel+': '+added+' товаров. Проверь распознанные названия и цены.';return added;
+}
+$('pasteImportBtn').onclick=()=>{$('manualImport').classList.toggle('hidden');$('manualText').focus()};
+$('clipboardBtn').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(!t)throw new Error('Буфер обмена пуст.');$('manualText').value=t;$('importStatus').textContent='Текст вставлен. Нажми «Добавить товары из текста».'}catch(e){$('importStatus').textContent='Safari не дал доступ к буферу. Скопируй текст на WB и вставь его в поле вручную.'}};
+$('textImportBtn').onclick=()=>importFromText($('manualText').value,'скопированного текста');
+$('imageImportBtn').onclick=async()=>{
+ const file=$('screenshotFile').files[0];if(!file){$('importStatus').textContent='Сначала выбери скриншот подборки.';return}
+ $('imageImportBtn').disabled=true;$('imageImportBtn').textContent='Распознаю…';$('importStatus').textContent='Распознаю текст на скриншоте. Это может занять минуту…';
+ try{
+  if(!window.Tesseract){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('Не удалось загрузить модуль распознавания. Проверь интернет.'));document.head.append(s)})}
+  const result=await Tesseract.recognize(file,'rus+eng');$('manualText').value=result.data.text;
+  const count=importFromText(result.data.text,'скриншота');if(!count)$('manualImport').classList.remove('hidden');
+ }catch(e){$('importStatus').textContent='Ошибка распознавания: '+e.message}
+ finally{$('imageImportBtn').disabled=false;$('imageImportBtn').textContent='Распознать скриншот'}
+};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});render();
