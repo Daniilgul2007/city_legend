@@ -37,17 +37,17 @@ $('importBtn').onclick=async()=>{
 };
 
 function importFromText(raw,sourceLabel='текста'){
- const lines=raw.split(/\\r?\\n/).map(x=>x.replace(/\\s+/g,' ').trim()).filter(Boolean);
+ const lines=raw.split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
  const found=[]; let previous='';
- const priceRe=/(?:₽|руб\\.?)[ \\u00a0]*([0-9][0-9 \\u00a0]*)|([0-9][0-9 \\u00a0]*)[ \\u00a0]*(?:₽|руб\\.?)/i;
+ const priceRe=/(?:₽|руб\.?)[ \u00a0]*([0-9][0-9 \u00a0]*)|([0-9][0-9 \u00a0]*)[ \u00a0]*(?:₽|руб\.?)/i;
  for(const line of lines){
   const m=line.match(priceRe);
   if(!m){if(line.length>4&&!/^(итого|скидка|доставка|оформить|в корзину|похожие|вам предложили|wildberries)/i.test(line))previous=line;continue}
-  const amount=Number((m[1]||m[2]||'').replace(/\\D/g,''));
+  const amount=Number((m[1]||m[2]||'').replace(/\D/g,''));
   if(!amount||amount>10000000)continue;
   let name=line.replace(priceRe,'').replace(/[|•·]/g,' ').trim();
   if(name.length<4)name=previous;
-  name=name.replace(/^(товар|цена)\\s*:?\\s*/i,'').trim();
+  name=name.replace(/^(товар|цена)\s*:?\s*/i,'').trim();
   if(name.length>=4&&!/^(итого|скидка|доставка|оформить|в корзину)$/i.test(name))found.push({name,price:amount});
   previous='';
  }
